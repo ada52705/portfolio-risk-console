@@ -1,2 +1,90 @@
-# portfolio-risk-console
-A static web-based portfolio risk console for target-return rebalancing, volatility modeling, Monte Carlo drawdown simulation, stress testing, and risk contribution analysis.   一个用于组合收益、波动、回撤、压力测试和风险贡献分析的静态网页工具，支持基于目标收益率的组合再平衡测算。
+# PortfolioLab Risk Console
+
+一个静态网页工具，用于基于策略权重、预期收益、波动率和相关性矩阵，测算组合预期收益、年化波动、概率收益区间、蒙特卡洛收益与回撤分布和风险贡献。
+
+## 功能概览
+
+- 目标收益率优化：选择 `3%` 至 `12%` 的目标收益率，点击开始测算后，工具会在约束条件下自动求解权重。
+- 均值方差配置：在目标收益率约束下，最小化组合方差。
+- 手动参数输入：支持编辑策略名称、权重、预期收益、指数波动率、策略上修系数和压力上修系数。
+- 波动率口径切换：支持指数、预估、压力三种波动率口径。
+- 正态概率区间：展示年度收益率的 `68%` 和 `95%` 概率区间。
+- 蒙特卡洛模拟：展示模拟收益率分布和最大回撤分布。
+- 风险贡献：展示各策略对组合风险的贡献，并生成简要调仓建议。
+- 相关性矩阵：支持编辑策略之间的相关性。
+
+## 目标收益优化逻辑
+
+工具使用长仓均值方差模型生成目标配置：
+
+```text
+目标：
+在组合预期收益率 >= 目标收益率的条件下，最小化组合方差
+
+约束：
+权重合计 = 100%
+单策略权重 >= 0
+单策略最高占比 = 30%
+优先类策略不设最高占比限制
+```
+
+组合预期收益率：
+
+```text
+Portfolio Return = Σ(weight_i × expected_return_i)
+```
+
+组合方差：
+
+```text
+Portfolio Variance = W' × Cov × W
+```
+
+其中：
+
+```text
+Cov_ij = Corr_ij × Vol_i × Vol_j
+```
+
+## 波动率计算逻辑
+
+工具中三种波动率口径如下：
+
+```text
+指数波动率 = 历史指数年化波动率
+预估波动率 = 指数波动率 × 策略上修系数
+压力波动率 = 预估波动率 × 压力上修系数
+```
+
+投资经理可以在左侧面板中修改各策略的上修系数，使测算更贴近实际产品或管理人组合。
+
+## 文件结构
+
+```text
+index.html   页面结构
+styles.css   页面样式
+app.js       组合测算、优化、图表和交互逻辑
+README.md    项目说明
+```
+
+## 使用方式
+
+直接用浏览器打开 `index.html` 即可使用，不需要安装依赖，也不需要启动服务。
+
+## 数据说明
+
+项目内置数据仅用于演示组合测算逻辑。正式使用时，应替换为自己的策略预期收益、波动率、上修系数和相关性矩阵。
+
+## GitHub 项目描述
+
+中文描述：
+
+```text
+一个用于组合收益、波动、回撤、风险贡献和目标收益配置优化的静态网页工具。
+```
+
+English description:
+
+```text
+A static web-based portfolio risk console for target-return allocation, volatility modeling, drawdown simulation, stress testing, and risk contribution analysis.
+```

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>组合收益回撤测算工具</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="workspace">
+        <aside class="control-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Portfolio Risk Console</p>
+              <h1>组合收益回撤测算</h1>
+            </div>
+            <button id="resetBtn" class="icon-btn" title="恢复默认参数" aria-label="恢复默认参数">↺</button>
+          </div>
+
+          <div class="scenario-block">
+            <div class="scenario-label">波动率调整</div>
+            <div class="scenario-row" aria-label="波动率调整">
+              <button class="scenario-btn" data-scenario="index">指数</button>
+              <button class="scenario-btn active" data-scenario="base">预估</button>
+              <button class="scenario-btn" data-scenario="stress">压力</button>
+            </div>
+          </div>
+
+          <section class="param-table-panel">
+            <div class="param-table-head">
+              <div>
+                <h2>组合参数表</h2>
+                <p>相关性参数可在右侧“相关性矩阵”中修改。</p>
+              </div>
+              <div class="param-actions">
+                <button id="resetParamsBtn" class="add-row-btn">回到初始</button>
+                <button id="addStrategyBtn" class="add-row-btn">新增策略</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="input-table">
+                <thead>
+                  <tr>
+                    <th>策略</th>
+                    <th>权重占比</th>
+                    <th>预期收益</th>
+                    <th>波动率</th>
+                  </tr>
+                </thead>
+                <tbody id="strategyRows"></tbody>
+              </table>
+            </div>
+            <div id="weightAssist" class="weight-assist">编辑任一权重时，将提示该行凑满100%的建议值。</div>
+          </section>
+
+          <section class="vol-model">
+            <h2>波动率计算逻辑</h2>
+            <p>指数波动率 = 历史指数年化波动率</p>
+            <p>预估波动率 = 指数波动率 × 策略上修系数</p>
+            <p>压力波动率 = 预估波动率 × 压力上修系数</p>
+            <div class="factor-head">
+              <span>策略</span>
+              <span>策略上修</span>
+              <span>压力上修</span>
+            </div>
+            <div id="factorRows" class="factor-rows"></div>
+          </section>
+
+          <section class="logic-chain">
+            <h2>六层逻辑链条</h2>
+            <p><strong>第一层：当前组合测算</strong>看组合整体结果：收益、波动、回撤。</p>
+            <p><strong>第二层：正态概率区间</strong>看在正态假设下，组合收益大概率落在哪。</p>
+            <p><strong>第三层：蒙特卡洛模拟</strong>看路径模拟下，收益和回撤可能如何分布。</p>
+            <p><strong>第四层：压力测试</strong>看极端场景下，组合会亏多少，损失来自哪里。</p>
+            <p><strong>第五层：风险贡献与调仓建议</strong>看组合波动主要由哪些策略贡献，是否需要调仓。</p>
+            <p><strong>第六层：策略收益-波动分布</strong>回到策略本身，检查各策略的收益风险位置和当前权重是否合理。</p>
+          </section>
+        </aside>
+
+        <section class="dashboard">
+          <section class="layer target-layer">
+            <div class="target-stack">
+              <div class="tool-purpose">
+                <h2>使用提示</h2>
+                <p>
+                  <strong>推荐方式：</strong>在左侧<strong>“组合参数表”</strong>中调整<strong>策略权重、预期收益和波动率</strong>。波动率包括策略指数波动率、预估波动率和压力波动率，分别对应历史指数、预估实际和风险放大。
+                </p>
+                <p>
+                  调整后，工具会自动测算<strong>组合预期收益、年化波动、收益概率区间、蒙特卡洛收益分布、最大回撤分布和风险贡献</strong>，用于评估当前配置的收益目标和回撤风险。
+                </p>
+                <p>
+                  <strong>辅助方式：</strong>设定目标收益率后，工具可基于当前配置进行权重再平衡，尽量接近目标收益，并控制组合方差和配置偏离。该结果依赖输入<strong>预期收益、波动率</strong>假设和约束条件，需要进一步输入假设，结果仅供配置讨论参考。
+                </p>
+              </div>
+              <div class="target-compact">
+                <div class="section-title">
+                  <div>
+                    <p class="layer-index">目标配置</p>
+                    <h2>目标收益率</h2>
+                  </div>
+                  <span>目标范围 3% 至 12%</span>
+                </div>
+                <div class="target-console">
+                  <div class="target-readout">
+                    <span>目标收益率</span>
+                    <strong id="targetReturnReadout">6.00%</strong>
+                  </div>
+                  <input id="targetReturnSlider" class="target-slider" type="range" min="3" max="12" step="0.5" value="6" />
+                  <div class="target-marks" aria-label="目标收益快捷位置">
+                    <button data-target-return="3">3%</button>
+                    <button data-target-return="4">4%</button>
+                    <button data-target-return="5">5%</button>
+                    <button data-target-return="6">6%</button>
+                    <button data-target-return="7">7%</button>
+                    <button data-target-return="8">8%</button>
+                    <button data-target-return="9">9%</button>
+                    <button data-target-return="10">10%</button>
+                    <button data-target-return="11">11%</button>
+                    <button data-target-return="12">12%</button>
+                  </div>
+                  <button id="runTargetBtn" class="run-target-btn">开始测算</button>
+                </div>
+                <p class="constraint-note">参考约束：各策略最低1%；单策略最高30%；优先策略最高60%。</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="layer">
+            <div class="section-title">
+              <div>
+                <p class="layer-index">第一层</p>
+                <h2>当前组合测算</h2>
+              </div>
+              <span id="weightStatus">--</span>
+            </div>
+            <div class="metrics">
+              <article class="metric-card positive">
+                <span>组合预期收益</span>
+                <strong id="expectedReturn">--</strong>
+                <small>按配置占比加权</small>
+              </article>
+              <article class="metric-card">
+                <span>组合年化波动</span>
+                <strong id="portfolioVol">--</strong>
+                <small>协方差矩阵测算</small>
+              </article>
+              <article class="metric-card">
+                <span>最大回撤中枢</span>
+                <strong id="medianDrawdown">--</strong>
+                <small>1年蒙特卡洛 P50</small>
+              </article>
+              <article class="metric-card negative">
+                <span>压力回撤</span>
+                <strong id="stressDrawdown">--</strong>
+                <small>1年蒙特卡洛 P95</small>
+              </article>
+            </div>
+          </section>
+
+          <section class="layer">
+            <div class="section-title">
+              <div>
+                <p class="layer-index">第二层</p>
+                <h2>正态概率区间</h2>
+              </div>
+              <span>基于预期收益和年化波动估算</span>
+            </div>
+            <p class="method-note">
+              基于组合的预期收益和年化波动率，假设年度收益近似服从正态分布，用来快速观察“组合收益大概率落在哪个区间，以及低于目标收益或亏损的概率”。
+            </p>
+            <div class="probability-grid">
+              <article class="chart-panel">
+                <canvas id="normalCanvas" width="720" height="360"></canvas>
+              </article>
+              <article class="probability-panel">
+                <div id="probabilityRows"></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="layer">
+            <div class="section-title">
+              <div>
+                <p class="layer-index">第三层</p>
+                <h2>蒙特卡洛回撤模拟</h2>
+              </div>
+              <label class="inline-control">
+                模拟路径
+                <input id="pathsInput" type="number" min="1000" max="20000" step="1000" value="5000" />
+              </label>
+            </div>
+            <div class="mc-note">
+              蒙特卡洛模拟基于组合权重、预期收益、波动率和相关性矩阵生成多条日度收益路径，再合成年度组合收益和路径最大回撤。左图观察目标收益附近的收益分布，右图观察可能出现的回撤区间。
+            </div>
+            <div id="mcRiskMetrics" class="mc-risk-grid"></div>
+            <div class="visual-grid">
+              <article class="chart-panel">
+                <canvas id="returnDistCanvas" width="720" height="360"></canvas>
+              </article>
+              <article class="chart-panel">
+                <canvas id="drawdownCanvas" width="720" height="360"></canvas>
+              </article>
+            </div>
+          </section>
+
+          <section class="layer">
+            <div class="section-title">
+              <div>
+                <p class="layer-index">第四层</p>
+                <h2>压力测试</h2>
+              </div>
+              <span>特定风险事件下的组合脆弱性</span>
+            </div>
+            <p class="stress-intro">
+              压力测试用于回答：股市大跌会亏多少？CTA失效会亏多少？相关性一起上升时，组合分散是否还有效？主要损失来自哪些策略？它不依赖收益分布假设，而是直接设定极端场景下各策略可能出现的收益冲击。
+            </p>
+            <div id="stressScenarioGrid" class="stress-scenario-grid"></div>
+          </section>
+
+          <section class="layer">
+            <div class="section-title">
+              <div>
+                <p class="layer-index">第五层</p>
+                <h2>风险贡献与调仓建议</h2>
+              </div>
+              <span id="riskSum">--</span>
+            </div>
+            <p class="formula-note">风险贡献公式：单策略风险贡献 = 权重 × 边际风险贡献 ÷ 组合波动率；边际风险贡献 = 该策略与组合的协方差 ÷ 组合波动率。</p>
+            <div class="visual-grid">
+              <article class="chart-panel">
+                <canvas id="riskCanvas" width="720" height="380"></canvas>
+              </article>
+              <article class="suggestion-panel">
+                <div id="suggestions"></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="layer">
+            <div class="section-title">
+              <div>
+                <p class="layer-index">第六层</p>
+                <h2>策略收益-波动分布</h2>
+              </div>
+              <span>气泡大小为配置占比</span>
+            </div>
+            <p class="method-note">
+              该图用于复核各策略自身的预期收益和波动位置，并用气泡大小展示当前配置权重。基金经理可以据此观察：高收益策略是否伴随高波动、低波动策略是否占比过高、目标收益优化后权重是否过度集中在某些策略上。
+            </p>
+            <article class="chart-panel">
+              <canvas id="scatterCanvas" width="720" height="380"></canvas>
+            </article>
+          </section>
+
+          <section class="layer risk-warning">
+            <div class="section-title">
+              <div>
+                <p class="layer-index">风险提示</p>
+                <h2>模型工具不能替代判断</h2>
+              </div>
+            </div>
+            <p>
+              VaR、波动率、压力测试、相关性、概率区间和蒙特卡洛模拟等结果，均基于输入的<strong>预期收益、波动率、相关性</strong>等参数，以及资产收益近似服从<strong>正态分布等假设</strong>，测算结果具有明显局限性。数值结果只能反映模型设定下的风险区间，在极端情况下可能偏差大，并不代表组合真实风险已被充分揭示。
+            </p>
+            <p>
+              实际风险还可能来自<strong>策略拥挤、尾部事件、模型失效、流动性错配、估值不透明、杠杆穿透不清、交易权限管理不足，以及危机时期相关性突然上升</strong>等因素。因此，模型测算应作为辅助参考，不能替代投资判断、尽职调查和持续风险监控。
+            </p>
+          </section>
+
+          <section class="layer heatmap-panel">
+            <div class="section-title">
+              <div>
+                <p class="layer-index">辅助参数</p>
+                <h2>策略相关性矩阵</h2>
+              </div>
+              <span>可直接编辑下方参数格</span>
+            </div>
+            <div id="corrMatrix" class="corr-matrix"></div>
+          </section>
+
+        </section>
+      </section>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
